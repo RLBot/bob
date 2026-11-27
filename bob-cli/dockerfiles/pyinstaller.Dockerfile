@@ -7,6 +7,10 @@ WORKDIR "/usr/src/botsrc"
 
 RUN mkdir _BOB_OUT
 
+# {{ for item in include }}
+RUN mkdir -p "$(dirname './_BOB_OUT/{item.dest}')" && cp -r './{item.src}' './_BOB_OUT/{item.dest}'
+# {{ endfor }}
+
 # Install deps for windows
 RUN WINEDEBUG=-all WINEPATH="Z:\\usr\\src\\win\\git\\cmd" wine ../win/uv.exe pip install -p ../win/python pyinstaller --requirement requirements.txt
 # "Compile" for windows

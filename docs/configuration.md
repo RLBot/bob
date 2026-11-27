@@ -26,6 +26,22 @@ entry_file = "bot.spec"
 
 `builder_config` selects the builder. The `builder_type` key decides which other keys Bob reads. Unknown keys are ignored, so a misspelled key leaves the build misconfigured instead of failing loudly.
 
+`include` is available for the `pyinstaller`, `rust`, and `csharp` builders. It lists files and folders to copy into the output folder:
+
+```toml
+[config.builder_config]
+builder_type = "rust"
+targets = ["x86_64-pc-windows-gnu", "x86_64-unknown-linux-musl"]
+bin_name = "my_bot"
+include = [
+  "checkpoints",
+  { src = "other_thing" },
+  { src = "config/extra.toml", dest = "extra.toml" },
+]
+```
+
+Each entry copies one path into the output folder. A string, or a table with only `src`, keeps the source name. Set `dest` to rename the file or folder. `dest` is relative to the output folder. Paths are relative to `bob.toml`. Bob rejects sources outside the project and destinations that escape the output folder. Changing an included file triggers a new build.
+
 ---
 
 ## Builders
@@ -71,21 +87,7 @@ bin_name = "my_bot"
 
 `targets` lists the Rust targets to build. `bin_name` must match the binary name in `Cargo.toml`.
 
-`include` lists files and folders to copy into the output. Use a plain string to keep the source name:
-
-```toml
-[config.builder_config]
-builder_type = "rust"
-targets = ["x86_64-pc-windows-gnu", "x86_64-unknown-linux-musl"]
-bin_name = "my_bot"
-include = [
-  "checkpoints",
-  { src = "other_thing" },
-  { src = "config/extra.toml", dest = "extra.toml" },
-]
-```
-
-Each entry copies one path into the output folder. A string, or a table with only `src`, keeps the source name. Set `dest` to rename the file or folder. `dest` is relative to the output folder. Paths are relative to `bob.toml`. Bob rejects sources outside the project and destinations that escape the output folder. Changing an included file triggers a new build.
+The `include` field works for this builder too. See [Fields](#fields).
 
 ### csharp
 
@@ -107,6 +109,8 @@ Set `base_dir` when the `.csproj` file is not at the repository root:
 builder_type = "csharp"
 base_dir = "Bot"
 ```
+
+The `include` field works for this builder too. See [Fields](#fields).
 
 See the [C# example](https://github.com/VirxEC/csharp-example) for a complete bot.
 

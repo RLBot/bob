@@ -93,11 +93,8 @@ impl<'de> Deserialize<'de> for IncludeEntry {
     }
 }
 
-fn validate_include_entries(
-    config: &builder_configs::Rust,
-    project_root: &Path,
-) -> anyhow::Result<()> {
-    for item in &config.include {
+fn validate_include_entries(include: &[IncludeEntry], project_root: &Path) -> anyhow::Result<()> {
+    for item in include {
         let src = project_root.join(&item.src);
         let canonical_src = src
             .canonicalize()
@@ -145,12 +142,14 @@ builder_configs!(
     //   field: Type,
     // },
     PyInstaller "pyinstaller"
-    |_,_| Ok(include_str!("../dockerfiles/pyinstaller.Dockerfile"))
+    |s: &builder_configs::PyInstaller,r| { validate_include_entries(&s.include, r)?; Ok(include_str!("../dockerfiles/pyinstaller.Dockerfile")) }
     => {
         entry_file: PathBuf,
+        #[serde(default)]
+        pub include: Vec<IncludeEntry>,
     },
     Rust "rust"
-    |s,r| { validate_include_entries(s, r)?; Ok(include_str!("../dockerfiles/rust.Dockerfile")) }
+    |s: &builder_configs::Rust,r| { validate_include_entries(&s.include, r)?; Ok(include_str!("../dockerfiles/rust.Dockerfile")) }
     => {
         bin_name: String,
         targets: Vec<String>,
@@ -158,9 +157,11 @@ builder_configs!(
         pub include: Vec<IncludeEntry>,
     },
     CSharp "csharp"
-    |_,_| Ok(include_str!("../dockerfiles/csharp.Dockerfile"))
+    |s: &builder_configs::CSharp,r| { validate_include_entries(&s.include, r)?; Ok(include_str!("../dockerfiles/csharp.Dockerfile")) }
     => {
         base_dir: Option<String>,
+        #[serde(default)]
+        pub include: Vec<IncludeEntry>,
     },
     Custom "custom"
     |s,r| {get_custom_dockerfile_contents(s,r)}
